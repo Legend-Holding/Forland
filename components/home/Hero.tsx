@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import HeroCtaButtons from '@/components/home/HeroCtaButtons';
 
 export default function Hero() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -210,8 +211,10 @@ export default function Hero() {
           
           {/* Navigation Dots */}
           <div 
-            className="absolute bottom-0 left-0 right-0 flex justify-center items-center gap-2 pb-4 sm:pb-6 z-10"
+            className="absolute bottom-0 left-0 right-0 flex flex-col items-center gap-3 px-4 sm:px-8 md:px-12 pb-4 sm:pb-6 z-10"
           >
+            <HeroCtaButtons />
+            <div className="flex justify-center items-center gap-2 w-full">
             {heroImages.map((_, index) => (
               <button
                 key={index}
@@ -228,6 +231,7 @@ export default function Hero() {
                 aria-label={`Go to slide ${index + 1}`}
               />
             ))}
+            </div>
           </div>
         </div>
       </section>
@@ -327,7 +331,8 @@ export default function Hero() {
             </div>
 
             {/* Bottom Area */}
-            <div className="flex flex-col gap-4 sm:gap-5 md:gap-6">
+            <div className="flex flex-col items-center gap-4 sm:gap-5 md:gap-6">
+              <HeroCtaButtons />
               {/* Navigation Dots */}
               <div className="flex justify-center">
                 <div className="flex gap-3">

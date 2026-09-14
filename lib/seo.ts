@@ -263,6 +263,8 @@ export function generateStructuredData(type: 'Organization' | 'Product' | 'WebSi
         contactPoint: {
           '@type': 'ContactPoint',
           contactType: 'Customer Service',
+          email: 'info@forland.ae',
+          telephone: '80010888',
           areaServed: 'AE',
           availableLanguage: ['en', 'ar'],
         },

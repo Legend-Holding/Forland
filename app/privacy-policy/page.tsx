@@ -344,7 +344,7 @@ export default function PrivacyPolicy() {
               YOUR RIGHTS
             </h2>
             <p style={{ marginBottom: '24px' }}>
-              You have the right to ask us not to process your personal data for marketing purposes. We will usually inform you (before collecting your data) if we intend to use your data for such purposes or if we intend to disclose your information to any third party for such purposes. We will not process your information and data without your express consent. You can also contact us at any time in relation to your Privacy rights by emailing us at <a href="mailto:commercial.sales@legendmotorsuae.com" style={{ color: '#DF0011', textDecoration: 'underline' }}>commercial.sales@legendmotorsuae.com</a> or writing to us at Customer Services, Legend Commercial Vehicles, Plot 59 22nd St - Al Quoz, Al Quoz Industrial Area 2 - Dubai, UAE.
+              You have the right to ask us not to process your personal data for marketing purposes. We will usually inform you (before collecting your data) if we intend to use your data for such purposes or if we intend to disclose your information to any third party for such purposes. We will not process your information and data without your express consent. You can also contact us at any time in relation to your Privacy rights by emailing us at <a href="mailto:info@forland.ae" style={{ color: '#DF0011', textDecoration: 'underline' }}>info@forland.ae</a> or writing to us at Customer Services, Legend Commercial Vehicles, Plot 59 22nd St - Al Quoz, Al Quoz Industrial Area 2 - Dubai, UAE.
             </p>
             <p style={{ marginBottom: '24px' }}>
               Our Site may, from time to time, contain links to and from the websites of our partner networks, advertisers and affiliates. If you follow a link to any of these websites, please note that these websites have their own privacy policies and that we do not accept any responsibility or liability for these policies. Please check those policies before you submit any personal data to those websites.
@@ -403,8 +403,8 @@ export default function PrivacyPolicy() {
             <div style={{ marginBottom: '32px', padding: '24px', backgroundColor: '#F5F5F5', borderRadius: '8px' }}>
               <p style={{ marginBottom: '12px' }}>
                 <strong>Email:</strong>{' '}
-                <a href="mailto:commercial.sales@legendmotorsuae.com" style={{ color: '#DF0011', textDecoration: 'underline' }}>
-                  commercial.sales@legendmotorsuae.com
+                <a href="mailto:info@forland.ae" style={{ color: '#DF0011', textDecoration: 'underline' }}>
+                  info@forland.ae
                 </a>
               </p>
               <p style={{ marginBottom: '12px' }}>

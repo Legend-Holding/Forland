@@ -143,7 +143,7 @@ export default function Header() {
                   className="w-4 h-4"
                 />
                 <a 
-                  href="mailto:commercial.sales@legendmotorsuae.com"
+                  href="mailto:info@forland.ae"
                   className="text-white hover:opacity-80 transition-opacity duration-200"
                   style={{ 
                     fontFamily: 'Effra, Arial, sans-serif',
@@ -154,7 +154,7 @@ export default function Header() {
                     letterSpacing: '0%'
                   }}
                 >
-                  commercial.sales@legendmotorsuae.com
+                  info@forland.ae
                 </a>
               </div>
               <div className="flex items-center gap-3">
@@ -221,7 +221,7 @@ export default function Header() {
               />
             </a>
             <a 
-              href="mailto:commercial.sales@legendmotorsuae.com"
+              href="mailto:info@forland.ae"
               className="text-white hover:opacity-80 transition-opacity duration-200"
               aria-label="Email us"
             >

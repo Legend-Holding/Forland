@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     // Get the sender and recipient emails from environment
     const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
-    const recipientEmail = process.env.RESEND_RECIPIENT_EMAIL || body.recipientEmail || 'commercial.sales@legendmotorsuae.com';
+    const recipientEmail = process.env.RESEND_RECIPIENT_EMAIL || body.recipientEmail || 'info@forland.ae';
     
     // Format email subject based on form type
     const getSubject = () => {

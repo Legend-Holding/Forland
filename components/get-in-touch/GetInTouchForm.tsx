@@ -244,7 +244,7 @@ export default function GetInTouchForm() {
                   style={{ filter: 'brightness(0) saturate(100%) invert(12%) sepia(94%) saturate(7151%) hue-rotate(353deg) brightness(96%) contrast(95%)' }}
                 />
                 <a 
-                  href="mailto:commercial.sales@legendmotorsuae.com"
+                  href="mailto:info@forland.ae"
                   className="text-black hover:opacity-80 transition-opacity duration-200 break-words"
                   style={{ 
                     fontFamily: 'Effra, Arial, sans-serif',
@@ -256,7 +256,7 @@ export default function GetInTouchForm() {
                     wordBreak: 'break-word'
                   }}
                 >
-                  commercial.sales@legendmotorsuae.com
+                  info@forland.ae
                 </a>
               </div>
               {/* Address */}

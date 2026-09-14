@@ -245,7 +245,7 @@ export default function Footer() {
                     className="w-4 h-4"
                   />
                   <a 
-                    href="mailto:commercial.sales@legendmotorsuae.com"
+                    href="mailto:info@forland.ae"
                     className="text-white hover:opacity-80 transition-opacity duration-200 break-words"
                     style={{ 
                       fontFamily: 'Effra, Arial, sans-serif',
@@ -257,7 +257,7 @@ export default function Footer() {
                       wordBreak: 'break-word'
                     }}
                   >
-                    commercial.sales@legendmotorsuae.com
+                    info@forland.ae
                   </a>
                 </div>
                 {/* Address */}
