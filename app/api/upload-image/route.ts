@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-session';
+import { recordMediaUpload } from '@/lib/media-server';
 
 export async function POST(request: NextRequest) {
   const denied = await requireAdmin(request);
@@ -12,6 +13,15 @@ export async function POST(request: NextRequest) {
     if (!file) {
       return NextResponse.json(
         { error: 'No file provided' },
+        { status: 400 }
+      );
+    }
+
+    // Raster images only (SVG can carry scripts)
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+    if (!allowedTypes.includes(file.type)) {
+      return NextResponse.json(
+        { error: 'Only JPG, PNG, WebP, GIF or AVIF images can be uploaded' },
         { status: 400 }
       );
     }
@@ -49,9 +59,16 @@ export async function POST(request: NextRequest) {
     
     // Check if the upload was successful
     if (result.success && result.url) {
-      return NextResponse.json({ 
+      const media = await recordMediaUpload({
+        url: result.url,
+        filename: file.name,
+        mime_type: file.type,
+        size_bytes: file.size,
+      });
+      return NextResponse.json({
         success: true,
-        url: result.url 
+        url: result.url,
+        mediaId: media?.id ?? null,
       });
     } else {
       return NextResponse.json(

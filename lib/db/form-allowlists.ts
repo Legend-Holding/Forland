@@ -28,17 +28,3 @@ export const FORM_COLUMNS: Record<FormTable, readonly string[]> = {
     'source',
   ],
 };
-
-export const NEWS_MUTATE_COLUMNS = [
-  'title',
-  'content',
-  'excerpt',
-  'image_url',
-  'author',
-  'featured',
-  'published',
-  'published_at',
-  'seo_title',
-  'seo_description',
-  'seo_keywords',
-] as const;

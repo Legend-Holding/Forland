@@ -1,57 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-session';
 import { getPostgresPool } from '@/lib/postgres-pool';
-import { isPostgresDataBackend } from '@/lib/env-data';
-import { NEWS_MUTATE_COLUMNS } from '@/lib/db/form-allowlists';
+import { NewsValidationError, getPublishedPosts, prepareNewsWrite } from '@/lib/news-server';
 
-function pickNewsFields(data: Record<string, unknown>) {
-  const out: Record<string, unknown> = {};
-  for (const k of NEWS_MUTATE_COLUMNS) {
-    if (k in data && data[k] !== undefined) {
-      out[k] = data[k];
-    }
+function errorResponse(e: unknown, fallback: string) {
+  if (e instanceof NewsValidationError) {
+    return NextResponse.json({ error: e.message, ...e.extra }, { status: e.status });
   }
-  return out;
+  return NextResponse.json({ error: e instanceof Error ? e.message : fallback }, { status: 500 });
 }
 
 export async function GET(request: NextRequest) {
-  if (!isPostgresDataBackend()) {
-    return NextResponse.json({ error: 'PostgreSQL backend is not enabled' }, { status: 400 });
-  }
-
   const scope = request.nextUrl.searchParams.get('scope') || 'published';
-  if (scope === 'all') {
-    const denied = await requireAdmin(request);
-    if (denied) return denied;
-  }
-  const pool = getPostgresPool();
 
   try {
     if (scope === 'all') {
-      const { rows } = await pool.query(
-        `SELECT * FROM news_posts ORDER BY created_at DESC`
-      );
+      const denied = await requireAdmin(request);
+      if (denied) return denied;
+      const { rows } = await getPostgresPool().query(`SELECT * FROM news_posts ORDER BY created_at DESC`);
       return NextResponse.json({ posts: rows });
     }
-
-    const { rows } = await pool.query(
-      `SELECT * FROM news_posts WHERE published = true
-       ORDER BY featured DESC NULLS LAST, published_at DESC NULLS LAST`
-    );
-    return NextResponse.json({ posts: rows });
+    return NextResponse.json({ posts: await getPublishedPosts() });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Query failed';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return errorResponse(e, 'Query failed');
   }
 }
 
 export async function POST(request: NextRequest) {
   const denied = await requireAdmin(request);
   if (denied) return denied;
-
-  if (!isPostgresDataBackend()) {
-    return NextResponse.json({ error: 'PostgreSQL backend is not enabled' }, { status: 400 });
-  }
 
   let body: Record<string, unknown>;
   try {
@@ -60,24 +37,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const row = pickNewsFields(body);
-  if (!row.title || !row.content) {
-    return NextResponse.json({ error: 'title and content are required' }, { status: 400 });
-  }
-
-  const keys = Object.keys(row);
-  const values = Object.values(row);
-  const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-
-  const pool = getPostgresPool();
   try {
-    const { rows } = await pool.query(
+    const row = await prepareNewsWrite(body, { id: null });
+    const keys = Object.keys(row);
+    const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+    const { rows } = await getPostgresPool().query(
       `INSERT INTO news_posts (${keys.join(', ')}) VALUES (${placeholders}) RETURNING *`,
-      values
+      Object.values(row)
     );
     return NextResponse.json({ post: rows[0] });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Insert failed';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return errorResponse(e, 'Insert failed');
   }
 }

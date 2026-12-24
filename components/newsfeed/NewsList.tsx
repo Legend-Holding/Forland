@@ -2,39 +2,14 @@
 
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
-import { fetchPublishedNewsPosts, type NewsPostRow } from '@/lib/website-data';
+import { useState } from 'react';
 import Link from 'next/link';
+import { newsPath, type NewsPost } from '@/lib/news';
 
-type NewsPost = NewsPostRow;
-
-export default function NewsList() {
-  const [newsPosts, setNewsPosts] = useState<NewsPost[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+/** Posts are loaded on the server (app/newsfeed/page.tsx) so article links are in the initial HTML. */
+export default function NewsList({ posts }: { posts: NewsPost[] }) {
+  const newsPosts = posts;
   const [showAll, setShowAll] = useState(false);
-
-  useEffect(() => {
-    fetchNewsPosts();
-  }, []);
-
-  const fetchNewsPosts = async () => {
-    try {
-      const data = await fetchPublishedNewsPosts();
-      setNewsPosts(data);
-    } catch (error: any) {
-      console.error('Error fetching news posts:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="text-center py-16">
-        <p style={{ fontFamily: 'Effra, Arial, sans-serif', color: '#666666' }}>Loading news...</p>
-      </div>
-    );
-  }
 
   if (newsPosts.length === 0) {
     return (
@@ -114,12 +89,12 @@ export default function NewsList() {
               transition={{ duration: 0.6, delay: 0.1 }}
               className="lg:col-span-6 relative group cursor-pointer"
             >
-              <Link href={`/newsfeed/${featuredPost.id}`}>
+              <Link href={newsPath(featuredPost)}>
                 <div className="relative w-full h-[400px] lg:h-[550px] rounded-lg overflow-hidden bg-black">
                   {featuredPost.image_url ? (
                     <Image
                       src={featuredPost.image_url}
-                      alt={featuredPost.title}
+                      alt={featuredPost.image_alt || featuredPost.title}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                       sizes="(max-width: 1024px) 100vw, 42vw"
@@ -178,12 +153,12 @@ export default function NewsList() {
                 transition={{ duration: 0.6, delay: 0.2 + index * 0.1 }}
                 className="relative group cursor-pointer"
               >
-                <Link href={`/newsfeed/${post.id}`}>
+                <Link href={newsPath(post)}>
                   <div className="relative w-full h-[250px] lg:h-[265px] rounded-lg overflow-hidden bg-black">
                     {post.image_url ? (
                       <Image
                         src={post.image_url}
-                        alt={post.title}
+                        alt={post.image_alt || post.title}
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                         sizes="(max-width: 1024px) 50vw, 29vw"
@@ -237,12 +212,12 @@ export default function NewsList() {
                 transition={{ duration: 0.6, delay: index * 0.1 }}
                 className="relative group cursor-pointer"
               >
-                <Link href={`/newsfeed/${post.id}`}>
+                <Link href={newsPath(post)}>
                   <div className="relative w-full h-[250px] lg:h-[300px] rounded-lg overflow-hidden bg-black">
                     {post.image_url ? (
                       <Image
                         src={post.image_url}
-                        alt={post.title}
+                        alt={post.image_alt || post.title}
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                         sizes="(max-width: 1024px) 50vw, 33vw"

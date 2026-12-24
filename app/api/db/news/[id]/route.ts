@@ -1,71 +1,49 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-session';
 import { getPostgresPool } from '@/lib/postgres-pool';
-import { isPostgresDataBackend } from '@/lib/env-data';
-import { NEWS_MUTATE_COLUMNS } from '@/lib/db/form-allowlists';
+import {
+  NewsValidationError,
+  PUBLIC_POST_SQL,
+  getPostForAdmin,
+  prepareNewsWrite,
+} from '@/lib/news-server';
 
-function pickNewsFields(data: Record<string, unknown>) {
-  const out: Record<string, unknown> = {};
-  for (const k of NEWS_MUTATE_COLUMNS) {
-    if (k in data && data[k] !== undefined) {
-      out[k] = data[k];
-    }
+type Ctx = { params: Promise<{ id: string }> };
+
+function errorResponse(e: unknown, fallback: string) {
+  if (e instanceof NewsValidationError) {
+    return NextResponse.json({ error: e.message, ...e.extra }, { status: e.status });
   }
-  return out;
+  return NextResponse.json({ error: e instanceof Error ? e.message : fallback }, { status: 500 });
 }
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  if (!isPostgresDataBackend()) {
-    return NextResponse.json({ error: 'PostgreSQL backend is not enabled' }, { status: 400 });
-  }
-
+export async function GET(request: NextRequest, { params }: Ctx) {
   const { id } = await params;
-  if (!id) {
-    return NextResponse.json({ error: 'Missing id' }, { status: 400 });
-  }
-
   const publishedOnly = request.nextUrl.searchParams.get('publishedOnly') === 'true';
   if (!publishedOnly) {
     const denied = await requireAdmin(request);
     if (denied) return denied;
   }
-  const pool = getPostgresPool();
 
   try {
     if (publishedOnly) {
-      const { rows } = await pool.query(
-        `SELECT * FROM news_posts WHERE id = $1 AND published = true`,
+      const { rows } = await getPostgresPool().query(
+        `SELECT * FROM news_posts WHERE id::text = $1 AND ${PUBLIC_POST_SQL}`,
         [id]
       );
       return NextResponse.json({ post: rows[0] ?? null });
     }
-    const { rows } = await pool.query(`SELECT * FROM news_posts WHERE id = $1`, [id]);
-    return NextResponse.json({ post: rows[0] ?? null });
+    return NextResponse.json({ post: await getPostForAdmin(id) });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Query failed';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return errorResponse(e, 'Query failed');
   }
 }
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(request: NextRequest, { params }: Ctx) {
   const denied = await requireAdmin(request);
   if (denied) return denied;
 
-  if (!isPostgresDataBackend()) {
-    return NextResponse.json({ error: 'PostgreSQL backend is not enabled' }, { status: 400 });
-  }
-
   const { id } = await params;
-  if (!id) {
-    return NextResponse.json({ error: 'Missing id' }, { status: 400 });
-  }
-
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -73,56 +51,36 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const row = pickNewsFields(body);
-  const keys = Object.keys(row);
-  if (keys.length === 0) {
-    return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
-  }
-
-  const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');
-  const values = [...Object.values(row), id];
-  const pool = getPostgresPool();
-
   try {
-    const { rows } = await pool.query(
-      `UPDATE news_posts SET ${setClause} WHERE id = $${keys.length + 1} RETURNING *`,
-      values
-    );
-    if (rows.length === 0) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    const existing = await getPostForAdmin(id);
+    if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+    const row = await prepareNewsWrite(body, { id, existing });
+    const keys = Object.keys(row);
+    if (keys.length === 0) {
+      return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
     }
+    const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');
+    const { rows } = await getPostgresPool().query(
+      `UPDATE news_posts SET ${setClause} WHERE id::text = $${keys.length + 1} RETURNING *`,
+      [...Object.values(row), id]
+    );
     return NextResponse.json({ post: rows[0] });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Update failed';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return errorResponse(e, 'Update failed');
   }
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(request: NextRequest, { params }: Ctx) {
   const denied = await requireAdmin(request);
   if (denied) return denied;
 
-  if (!isPostgresDataBackend()) {
-    return NextResponse.json({ error: 'PostgreSQL backend is not enabled' }, { status: 400 });
-  }
-
   const { id } = await params;
-  if (!id) {
-    return NextResponse.json({ error: 'Missing id' }, { status: 400 });
-  }
-
-  const pool = getPostgresPool();
   try {
-    const { rowCount } = await pool.query(`DELETE FROM news_posts WHERE id = $1`, [id]);
-    if (rowCount === 0) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    }
+    const { rowCount } = await getPostgresPool().query(`DELETE FROM news_posts WHERE id::text = $1`, [id]);
+    if (rowCount === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Delete failed';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return errorResponse(e, 'Delete failed');
   }
 }
