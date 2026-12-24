@@ -7,19 +7,30 @@ import Image from 'next/image';
 export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
-  // Simple password authentication (you should use proper auth in production)
-  const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'admin123';
-
-  const handleLogin = (e: React.FormEvent) => {
+  // Password is checked on the server, which sets an HttpOnly session cookie.
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === ADMIN_PASSWORD) {
-      sessionStorage.setItem('admin_authenticated', 'true');
-      setError('');
-      router.push('/admin/dashboard');
-    } else {
-      setError('Incorrect password');
+    setIsSubmitting(true);
+    setError('');
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) {
+        router.push('/admin/dashboard');
+        return;
+      }
+      const json = await res.json().catch(() => ({}));
+      setError(json.error || 'Login failed');
+    } catch {
+      setError('Network error, please try again');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -70,14 +81,15 @@ export default function AdminLogin() {
           )}
           <button
             type="submit"
-            className="w-full text-white py-3 rounded-lg"
+            disabled={isSubmitting}
+            className="w-full text-white py-3 rounded-lg disabled:opacity-60"
             style={{
               fontFamily: 'Effra, Arial, sans-serif',
               fontWeight: 400,
               background: 'linear-gradient(90deg, #000000 0%, #910000 100%)',
             }}
           >
-            Login
+            {isSubmitting ? 'Logging in…' : 'Login'}
           </button>
         </form>
       </div>

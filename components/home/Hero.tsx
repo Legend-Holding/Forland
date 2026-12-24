@@ -4,16 +4,12 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import HeroCtaButtons from '@/components/home/HeroCtaButtons';
+import { HOME_HERO_IMAGES } from '@/lib/hero-images';
 
 export default function Hero() {
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  const heroImages = [
-    'https://res.cloudinary.com/dzfhqvxnf/image/upload/v1767613686/H7-Banner-1_2_1_blth7x.png',
-    'https://res.cloudinary.com/dzfhqvxnf/image/upload/v1767613593/L5-Banner-1_1_to0mgs.png',
-    'https://res.cloudinary.com/dzfhqvxnf/image/upload/v1767613513/H7-Banner-2_1_rgtaj9.png',
-    'https://res.cloudinary.com/dzfhqvxnf/image/upload/v1767613545/L5-Banner-2_1_sokczh.png',
-  ];
+  const heroImages = HOME_HERO_IMAGES;
 
   // Auto-slide functionality
   useEffect(() => {
@@ -122,11 +118,12 @@ export default function Hero() {
         }}
       >
         <div className="relative w-full h-[400px] sm:h-[500px] md:h-[600px]">
-          {heroImages.map((src, index) => (
+          {heroImages.map((image, index) => (
             <Image
-              key={index}
-              src={src}
-              alt={`Forland Hero ${index + 1}`}
+              key={image.src}
+              src={image.src}
+              alt={image.alt}
+              sizes="100vw"
               fill
               priority={index === 0}
               unoptimized={true}
@@ -242,10 +239,13 @@ export default function Hero() {
         <div className="absolute inset-0 bg-black opacity-50"></div>
         {heroImages.map((slide, index) => (
           <div
-            key={index}
+            key={slide.src}
+            role="img"
+            aria-label={slide.alt}
+            aria-hidden={index !== currentSlide}
             className={`absolute inset-0 bg-no-repeat transition-opacity duration-1000 ${index === currentSlide ? 'opacity-100' : 'opacity-0'}`}
             style={{
-              backgroundImage: `url('${slide}')`,
+              backgroundImage: `url('${slide.src}')`,
               backgroundPosition: 'center 100%',
               backgroundSize: 'cover'
             }}

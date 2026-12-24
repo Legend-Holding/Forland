@@ -9,12 +9,18 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "exceljs": "^4.4.0",
     "framer-motion": "^12.23.26",
     "next": "^16.1.6",
     "pg": "^8.20.0",
     "react": "19.2.1",
     "react-dom": "19.2.1",
     "resend": "^6.6.0",
+    "sanitize-html": "^2.19.0",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
@@ -23,6 +29,7 @@
     "@types/pg": "^8.20.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/sanitize-html": "^2.16.2",
     "baseline-browser-mapping": "^2.10.0",
     "dotenv-cli": "^11.0.0",
     "eslint": "^9",

@@ -7,6 +7,7 @@ import ReasonBanner from '@/components/products/l5/ReasonBanner';
 import FeaturesSection from '@/components/products/l5/FeaturesSection';
 import QuoteSection from '@/components/products/l5/QuoteSection';
 import Image from 'next/image';
+import { L5_HERO_IMAGES } from '@/lib/hero-images';
 import { Metadata } from 'next';
 import { generateMetadata as generateSEOMetadata, generateStructuredData, siteConfig } from '@/lib/seo';
 
@@ -58,10 +59,7 @@ export default function ProductL5Page() {
       <div className="min-h-screen bg-white">
         <Header />
       <div className="relative">
-        <ProductHero images={[
-          'https://res.cloudinary.com/dzfhqvxnf/image/upload/v1767613593/L5-Banner-1_1_to0mgs.png',
-          'https://res.cloudinary.com/dzfhqvxnf/image/upload/v1767613545/L5-Banner-2_1_sokczh.png',
-        ]} />
+        <ProductHero images={L5_HERO_IMAGES} />
         <section className="w-full py-16 bg-[#fafafa]">
           <Container>
             <div className="px-8 sm:px-12 lg:px-28">

@@ -4,6 +4,11 @@ import NewsfeedHero from '@/components/newsfeed/NewsfeedHero';
 import NewsList from '@/components/newsfeed/NewsList';
 import { Metadata } from 'next';
 import { generateMetadata as generateSEOMetadata } from '@/lib/seo';
+import { getPublishedPosts } from '@/lib/news-server';
+import type { NewsPost } from '@/lib/news';
+
+// Per request, so scheduled posts appear on time without a redeploy.
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = generateSEOMetadata({
   title: 'News & Updates - FORLAND UAE',
@@ -26,12 +31,19 @@ export const metadata: Metadata = generateSEOMetadata({
   url: '/newsfeed',
 });
 
-export default function NewsfeedPage() {
+export default async function NewsfeedPage() {
+  let posts: NewsPost[] = [];
+  try {
+    posts = await getPublishedPosts();
+  } catch (e) {
+    console.error('Failed to load news posts', e);
+  }
+
   return (
     <div className="min-h-screen bg-white">
       <Header />
       <NewsfeedHero />
-      <NewsList />
+      <NewsList posts={posts} />
       <Footer />
     </div>
   );

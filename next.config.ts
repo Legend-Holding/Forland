@@ -8,12 +8,15 @@ const nextConfig: NextConfig = {
         hostname: 'cdn.legendholding.com',
         pathname: '/images/**',
       },
-      {
-        protocol: 'https',
-        hostname: 'res.cloudinary.com',
-        pathname: '/**',
-      },
     ],
+  },
+  // The brochure links used to point at files that never existed (404); keep any shared links working.
+  async redirects() {
+    return ['/brochures/forland-h7.pdf', '/brochures/forland-l5.pdf'].map((source) => ({
+      source,
+      destination: '/brochures/forland-h7-l5-cargo-truck-brochure.pdf',
+      permanent: true,
+    }));
   },
   // Enable compression for better performance
   compress: true,

@@ -2,6 +2,8 @@
  * Browser-safe data access via Postgres-backed API routes.
  */
 import { isPostgresDataBackend } from '@/lib/env-data';
+import { getAttribution } from '@/lib/lead-attribution';
+import type { NewsPost } from '@/lib/news';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
@@ -10,7 +12,7 @@ export async function insertFormRow(
   data: Record<string, string | null | undefined>
 ): Promise<void> {
   const clean: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(data)) {
+  for (const [k, v] of Object.entries({ ...getAttribution(), ...data })) {
     if (v !== undefined) {
       clean[k] = v;
     }
@@ -31,21 +33,20 @@ export async function insertFormRow(
   }
 }
 
-export type NewsPostRow = {
-  id: string;
-  title: string;
-  content: string;
-  excerpt: string | null;
-  image_url: string | null;
-  author: string | null;
-  featured: boolean;
-  published: boolean;
-  published_at: string | null;
-  created_at: string;
-  seo_title: string | null;
-  seo_description: string | null;
-  seo_keywords: string | null;
-};
+export type NewsPostRow = NewsPost;
+
+/** Error from the news API; `suggestion` is set when a URL slug is invalid or taken. */
+export class NewsApiError extends Error {
+  constructor(message: string, public status: number, public suggestion?: string) {
+    super(message);
+  }
+}
+
+async function newsJson(res: Response, fallback: string): Promise<{ post?: NewsPost }> {
+  const j = (await res.json().catch(() => ({}))) as { post?: NewsPost; error?: string; suggestion?: string };
+  if (!res.ok) throw new NewsApiError(j.error || fallback, res.status, j.suggestion);
+  return j;
+}
 
 export async function fetchPublishedNewsPosts(): Promise<NewsPostRow[]> {
   if (!isPostgresDataBackend()) {
@@ -139,37 +140,23 @@ export async function resetFeaturedNewsPosts(exceptId: string | null): Promise<v
 
 export async function createNewsPost(
   row: Record<string, string | boolean | null | undefined>
-): Promise<void> {
-  if (!isPostgresDataBackend()) {
-    throw new Error('Unsupported data backend');
-  }
-
+): Promise<NewsPost> {
   const res = await fetch('/api/db/news', {
     method: 'POST',
     headers: jsonHeaders,
     body: JSON.stringify(row),
   });
-  const j = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) {
-    throw new Error(j.error || 'Failed to create post');
-  }
+  return (await newsJson(res, 'Failed to create post')).post as NewsPost;
 }
 
 export async function updateNewsPost(
   id: string,
   row: Record<string, string | boolean | null | undefined>
-): Promise<void> {
-  if (!isPostgresDataBackend()) {
-    throw new Error('Unsupported data backend');
-  }
-
+): Promise<NewsPost> {
   const res = await fetch(`/api/db/news/${id}`, {
     method: 'PATCH',
     headers: jsonHeaders,
     body: JSON.stringify(row),
   });
-  const j = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) {
-    throw new Error(j.error || 'Failed to update post');
-  }
+  return (await newsJson(res, 'Failed to update post')).post as NewsPost;
 }
