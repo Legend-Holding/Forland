@@ -1,10 +1,10 @@
 import Image from 'next/image';
-import Link from 'next/link';
 
 export default function ReasonBanner() {
   return (
-    <Link
-      href="/brochures/forland-l5.pdf"
+    <a
+      href="/brochures/forland-h7-l5-cargo-truck-brochure.pdf"
+      download="FORLAND-H7-L5-Cargo-Truck-Brochure.pdf"
       className="block mx-auto mb-8 lg:mb-[60px] max-w-[1152px] bg-[#DF0011] flex flex-col lg:flex-row items-center justify-center lg:justify-between px-6 py-6 lg:px-20 lg:py-10 gap-4 lg:gap-0 no-underline"
     >
       {/* FORLAND Logo */}
@@ -46,7 +46,7 @@ export default function ReasonBanner() {
           />
         </svg>
       </h2>
-    </Link>
+    </a>
   );
 }
 
