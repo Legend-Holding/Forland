@@ -4,9 +4,10 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import HeroCtaButtons from '@/components/home/HeroCtaButtons';
+import type { HeroImage } from '@/lib/hero-images';
 
 interface ProductHeroProps {
-  images: string[];
+  images: HeroImage[];
 }
 
 export default function ProductHero({ images }: ProductHeroProps) {
@@ -118,11 +119,12 @@ export default function ProductHero({ images }: ProductHeroProps) {
         }}
       >
         <div className="relative w-full h-[400px] sm:h-[500px] md:h-[600px]">
-          {images.map((src, index) => (
+          {images.map((image, index) => (
             <Image
-              key={index}
-              src={src}
-              alt={`Forland Hero ${index + 1}`}
+              key={image.src}
+              src={image.src}
+              alt={image.alt}
+              sizes="100vw"
               fill
               priority={index === 0}
               unoptimized={true}
@@ -238,10 +240,13 @@ export default function ProductHero({ images }: ProductHeroProps) {
         <div className="absolute inset-0 bg-black opacity-50"></div>
         {images.map((slide, index) => (
           <div
-            key={index}
+            key={slide.src}
+            role="img"
+            aria-label={slide.alt}
+            aria-hidden={index !== currentSlide}
             className={`absolute inset-0 bg-no-repeat transition-opacity duration-1000 ${index === currentSlide ? 'opacity-100' : 'opacity-0'}`}
             style={{
-              backgroundImage: `url('${slide}')`,
+              backgroundImage: `url('${slide.src}')`,
               backgroundPosition: 'center 100%',
               backgroundSize: 'cover'
             }}

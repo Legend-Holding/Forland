@@ -7,6 +7,7 @@ import ReasonBanner from '@/components/products/h7/ReasonBanner';
 import FeaturesSection from '@/components/products/h7/FeaturesSection';
 import QuoteSection from '@/components/products/h7/QuoteSection';
 import Image from 'next/image';
+import { H7_HERO_IMAGES } from '@/lib/hero-images';
 import { Metadata } from 'next';
 import { generateMetadata as generateSEOMetadata, generateStructuredData, siteConfig } from '@/lib/seo';
 
@@ -58,10 +59,7 @@ export default function ProductH7Page() {
       <div className="min-h-screen bg-white">
         <Header />
       <div className="relative">
-        <ProductHero images={[
-          'https://res.cloudinary.com/dzfhqvxnf/image/upload/v1767613686/H7-Banner-1_2_1_blth7x.png',
-          'https://res.cloudinary.com/dzfhqvxnf/image/upload/v1767613513/H7-Banner-2_1_rgtaj9.png',
-        ]} />
+        <ProductHero images={H7_HERO_IMAGES} />
         <section className="w-full py-16 bg-[#fafafa]">
           <Container>
             <div className="px-8 sm:px-12 lg:px-28">

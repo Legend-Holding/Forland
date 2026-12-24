@@ -8,11 +8,6 @@ const nextConfig: NextConfig = {
         hostname: 'cdn.legendholding.com',
         pathname: '/images/**',
       },
-      {
-        protocol: 'https',
-        hostname: 'res.cloudinary.com',
-        pathname: '/**',
-      },
     ],
   },
   // Enable compression for better performance
