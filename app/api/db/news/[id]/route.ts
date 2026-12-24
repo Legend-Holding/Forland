@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-session';
 import { getPostgresPool } from '@/lib/postgres-pool';
 import { isPostgresDataBackend } from '@/lib/env-data';
 import { NEWS_MUTATE_COLUMNS } from '@/lib/db/form-allowlists';
@@ -27,6 +28,10 @@ export async function GET(
   }
 
   const publishedOnly = request.nextUrl.searchParams.get('publishedOnly') === 'true';
+  if (!publishedOnly) {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
+  }
   const pool = getPostgresPool();
 
   try {
@@ -49,6 +54,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   if (!isPostgresDataBackend()) {
     return NextResponse.json({ error: 'PostgreSQL backend is not enabled' }, { status: 400 });
   }
@@ -91,9 +99,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   if (!isPostgresDataBackend()) {
     return NextResponse.json({ error: 'PostgreSQL backend is not enabled' }, { status: 400 });
   }

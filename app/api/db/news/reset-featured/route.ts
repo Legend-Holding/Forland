@@ -1,11 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-session';
 import { getPostgresPool } from '@/lib/postgres-pool';
 import { isPostgresDataBackend } from '@/lib/env-data';
 
 /**
  * Unfeatures all news posts, optionally except one id (used when setting a new featured post).
  */
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   if (!isPostgresDataBackend()) {
     return NextResponse.json({ error: 'PostgreSQL backend is not enabled' }, { status: 400 });
   }

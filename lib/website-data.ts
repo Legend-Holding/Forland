@@ -2,6 +2,7 @@
  * Browser-safe data access via Postgres-backed API routes.
  */
 import { isPostgresDataBackend } from '@/lib/env-data';
+import { getAttribution } from '@/lib/lead-attribution';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
@@ -10,7 +11,7 @@ export async function insertFormRow(
   data: Record<string, string | null | undefined>
 ): Promise<void> {
   const clean: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(data)) {
+  for (const [k, v] of Object.entries({ ...getAttribution(), ...data })) {
     if (v !== undefined) {
       clean[k] = v;
     }

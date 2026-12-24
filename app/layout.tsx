@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
+import AttributionTracker from "@/components/AttributionTracker";
 import { generateMetadata as generateSEOMetadata, generateStructuredData } from "@/lib/seo";
 
 const geistSans = Geist({
@@ -69,6 +70,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteStructuredData) }}
         />
+        <AttributionTracker />
         {children}
       </body>
     </html>

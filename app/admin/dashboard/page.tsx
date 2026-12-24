@@ -12,18 +12,19 @@ import {
 } from '@/lib/website-data';
 import Image from 'next/image';
 import Link from 'next/link';
+import {
+  LEAD_SOURCES,
+  LEAD_SOURCE_LABELS,
+  filterLeads,
+  filtersToSearchParams,
+  formatUaeDateTime,
+  type LeadFilters,
+  type LeadRecord,
+  type LeadSource,
+  type LeadType,
+} from '@/lib/leads';
 
-type LeadType = 'get_in_touch' | 'request_quote' | 'test_drive' | 'service';
-
-interface Lead {
-  id: string;
-  type: LeadType;
-  name: string;
-  email: string;
-  phone: string;
-  created_at: string;
-  raw: Record<string, any>;
-}
+type Lead = LeadRecord;
 
 const LEAD_TYPES: { value: LeadType | 'all'; label: string; color: string }[] = [
   { value: 'all', label: 'All Leads', color: '#6b7280' },
@@ -47,26 +48,24 @@ export default function AdminDashboard() {
   const [isLoadingLeads, setIsLoadingLeads] = useState(false);
   const [leadsError, setLeadsError] = useState<string | null>(null);
   const [leadTypeFilter, setLeadTypeFilter] = useState<LeadType | 'all'>('all');
-  const [leadSourceFilter, setLeadSourceFilter] = useState<'all' | 'qr'>('all');
+  const [leadSourceFilter, setLeadSourceFilter] = useState<LeadSource | 'all'>('all');
+  const [leadDateFrom, setLeadDateFrom] = useState('');
+  const [leadDateTo, setLeadDateTo] = useState('');
   const [leadSearch, setLeadSearch] = useState('');
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
 
   const router = useRouter();
 
+  // Access is enforced server-side: proxy.ts gates this page and every admin API checks the session cookie.
   useEffect(() => {
-    const authStatus = sessionStorage.getItem('admin_authenticated');
-    if (authStatus === 'true') {
-      setIsAuthenticated(true);
-      fetchNewsPosts();
-      fetchLeads();
-    } else {
-      router.push('/admin/login');
-    }
-  }, [router]);
+    setIsAuthenticated(true);
+    fetchNewsPosts();
+    fetchLeads();
+  }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
     setIsAuthenticated(false);
-    sessionStorage.removeItem('admin_authenticated');
     setShowForm(false);
     setEditingPost(null);
     router.push('/admin/login');
@@ -77,6 +76,10 @@ export default function AdminDashboard() {
     setLeadsError(null);
     try {
       const res = await fetch('/api/admin/leads');
+      if (res.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
       const json = await res.json();
 
       if (!res.ok) {
@@ -87,24 +90,7 @@ export default function AdminDashboard() {
         setLeadsError(json.errors.join('\n'));
       }
 
-      const normalize = (row: any): Lead => {
-        const type = row._lead_type as LeadType;
-        const { _lead_type, ...rawWithoutMeta } = row;
-        return {
-          id: `${type}-${row.id}`,
-          type,
-          name:
-            type === 'request_quote'
-              ? row.full_name || ''
-              : `${row.first_name || ''} ${row.last_name || ''}`.trim(),
-          email: row.email || '',
-          phone: row.phone || '',
-          created_at: row.created_at,
-          raw: rawWithoutMeta,
-        };
-      };
-
-      setLeads((json.leads || []).map(normalize));
+      setLeads(json.leads || []);
     } catch (err: any) {
       setLeadsError('Error fetching leads: ' + err.message);
     } finally {
@@ -122,26 +108,35 @@ export default function AdminDashboard() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Delete failed');
-      if (selectedLead?.id === lead.id) setSelectedLead(null);
+      if (selectedLead?.key === lead.key) setSelectedLead(null);
       fetchLeads();
     } catch (err: any) {
       alert('Error deleting lead: ' + err.message);
     }
   };
 
-  const filteredLeads = leads.filter((l) => {
-    const matchesType = leadTypeFilter === 'all' || l.type === leadTypeFilter;
-    const matchesSource =
-      leadSourceFilter === 'all' ||
-      (l.type === 'request_quote' && l.raw?.source === 'qr');
-    const q = leadSearch.toLowerCase();
-    const matchesSearch =
-      !q ||
-      l.name.toLowerCase().includes(q) ||
-      l.email.toLowerCase().includes(q) ||
-      l.phone.toLowerCase().includes(q);
-    return matchesType && matchesSource && matchesSearch;
-  });
+  const leadFilters: LeadFilters = {
+    from: leadDateFrom || undefined,
+    to: leadDateTo || undefined,
+    type: leadTypeFilter,
+    source: leadSourceFilter,
+    q: leadSearch || undefined,
+  };
+  const filteredLeads = filterLeads(leads, leadFilters);
+  const exportUrl = (format: 'csv' | 'xlsx') => {
+    const sp = filtersToSearchParams(leadFilters);
+    sp.set('format', format);
+    return `/api/admin/leads/export?${sp.toString()}`;
+  };
+  const hasLeadFilters =
+    leadTypeFilter !== 'all' || leadSourceFilter !== 'all' || !!leadDateFrom || !!leadDateTo || !!leadSearch;
+  const clearLeadFilters = () => {
+    setLeadTypeFilter('all');
+    setLeadSourceFilter('all');
+    setLeadDateFrom('');
+    setLeadDateTo('');
+    setLeadSearch('');
+  };
 
   const fetchNewsPosts = async () => {
     try {
@@ -388,17 +383,39 @@ export default function AdminDashboard() {
               >
                 Leads
               </h2>
-              <button
-                onClick={fetchLeads}
-                className="self-start sm:self-auto px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors"
-                style={{ fontFamily: 'Effra, Arial, sans-serif', color: '#374151' }}
-              >
-                ↻ Refresh
-              </button>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <a
+                  href={exportUrl('xlsx')}
+                  download
+                  aria-disabled={filteredLeads.length === 0}
+                  className={`px-4 py-2 rounded-lg text-sm text-white transition-opacity ${filteredLeads.length === 0 ? 'opacity-40 pointer-events-none' : 'hover:opacity-90'}`}
+                  style={{ fontFamily: 'Effra, Arial, sans-serif', background: '#047857' }}
+                  title="Download the filtered leads as an Excel workbook (one sheet per lead type)"
+                >
+                  ⬇ Excel ({filteredLeads.length})
+                </a>
+                <a
+                  href={exportUrl('csv')}
+                  download
+                  aria-disabled={filteredLeads.length === 0}
+                  className={`px-4 py-2 rounded-lg text-sm text-white transition-opacity ${filteredLeads.length === 0 ? 'opacity-40 pointer-events-none' : 'hover:opacity-90'}`}
+                  style={{ fontFamily: 'Effra, Arial, sans-serif', background: '#374151' }}
+                  title="Download the filtered leads as CSV"
+                >
+                  ⬇ CSV
+                </a>
+                <button
+                  onClick={fetchLeads}
+                  className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors"
+                  style={{ fontFamily: 'Effra, Arial, sans-serif', color: '#374151' }}
+                >
+                  ↻ Refresh
+                </button>
+              </div>
             </div>
 
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow p-4 mb-4 flex flex-col sm:flex-row gap-3">
+            <div className="bg-white rounded-lg shadow p-4 mb-4 flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-3">
               {/* Type filter pills */}
               <div className="flex flex-wrap gap-2">
                 {LEAD_TYPES.map((t) => (
@@ -423,29 +440,50 @@ export default function AdminDashboard() {
                 ))}
               </div>
 
-              {/* Source filter (QR tracking) */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500" style={{ fontFamily: 'Effra, Arial, sans-serif' }}>Source:</span>
-                {(['all', 'qr'] as const).map((src) => (
-                  <button
-                    key={src}
-                    onClick={() => setLeadSourceFilter(src)}
-                    className="px-3 py-1.5 rounded-full text-xs transition-all"
-                    style={{
-                      fontFamily: 'Effra, Arial, sans-serif',
-                      background: leadSourceFilter === src ? '#111827' : '#f3f4f6',
-                      color: leadSourceFilter === src ? '#fff' : '#374151',
-                      border: `1.5px solid ${leadSourceFilter === src ? '#111827' : '#e5e7eb'}`,
-                    }}
-                  >
-                    {src === 'all' ? 'All' : 'QR code only'}
-                    {src === 'qr' && (
-                      <span className="ml-1 opacity-75">
-                        ({leads.filter((l) => l.type === 'request_quote' && l.raw?.source === 'qr').length})
-                      </span>
-                    )}
+              {/* Source filter */}
+              <label className="flex items-center gap-2 text-xs text-gray-500" style={{ fontFamily: 'Effra, Arial, sans-serif' }}>
+                Source
+                <select
+                  value={leadSourceFilter}
+                  onChange={(e) => setLeadSourceFilter(e.target.value as LeadSource | 'all')}
+                  className="px-2 py-1.5 border border-gray-300 rounded-lg text-xs text-gray-900 bg-white focus:ring-2 focus:ring-[#DF0011] outline-none"
+                >
+                  <option value="all">All sources</option>
+                  {LEAD_SOURCES.map((s) => (
+                    <option key={s} value={s}>
+                      {LEAD_SOURCE_LABELS[s]} ({leads.filter((l) => l.source === s).length})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {/* Date range (UAE time, inclusive) */}
+              <div className="flex items-center gap-2 text-xs text-gray-500" style={{ fontFamily: 'Effra, Arial, sans-serif' }}>
+                <label className="flex items-center gap-1">
+                  From
+                  <input
+                    type="date"
+                    value={leadDateFrom}
+                    max={leadDateTo || undefined}
+                    onChange={(e) => setLeadDateFrom(e.target.value)}
+                    className="px-2 py-1 border border-gray-300 rounded-lg text-xs text-gray-900 focus:ring-2 focus:ring-[#DF0011] outline-none"
+                  />
+                </label>
+                <label className="flex items-center gap-1">
+                  To
+                  <input
+                    type="date"
+                    value={leadDateTo}
+                    min={leadDateFrom || undefined}
+                    onChange={(e) => setLeadDateTo(e.target.value)}
+                    className="px-2 py-1 border border-gray-300 rounded-lg text-xs text-gray-900 focus:ring-2 focus:ring-[#DF0011] outline-none"
+                  />
+                </label>
+                {hasLeadFilters && (
+                  <button onClick={clearLeadFilters} className="underline text-gray-600 hover:text-gray-900">
+                    Clear filters
                   </button>
-                ))}
+                )}
               </div>
 
               {/* Search */}
@@ -500,7 +538,7 @@ export default function AdminDashboard() {
                     {filteredLeads.map((lead) => {
                       const meta = getLeadTypeMeta(lead.type);
                       return (
-                        <tr key={lead.id} className="hover:bg-gray-50 transition-colors">
+                        <tr key={lead.key} className="hover:bg-gray-50 transition-colors">
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span
                               className="px-2 py-1 text-xs rounded-full text-white"
@@ -519,17 +557,22 @@ export default function AdminDashboard() {
                             {lead.phone || '—'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ fontFamily: 'Effra, Arial, sans-serif' }}>
-                            {lead.type === 'request_quote' && lead.raw?.source === 'qr' ? (
-                              <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs">QR code</span>
-                            ) : lead.type === 'request_quote' ? (
-                              <span className="text-gray-400">Website</span>
-                            ) : (
-                              '—'
-                            )}
+                            <span
+                              className={`px-2 py-0.5 rounded text-xs ${
+                                lead.source === 'qr'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : lead.source === 'unknown'
+                                    ? 'text-gray-400'
+                                    : 'bg-gray-100 text-gray-800'
+                              }`}
+                              title={typeof lead.raw.utm_campaign === 'string' ? `Campaign: ${lead.raw.utm_campaign}` : undefined}
+                            >
+                              {LEAD_SOURCE_LABELS[lead.source]}
+                            </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500" style={{ fontFamily: 'Effra, Arial, sans-serif' }}>
                             {new Date(lead.created_at).toLocaleDateString('en-GB', {
-                              day: '2-digit', month: 'short', year: 'numeric',
+                              timeZone: 'Asia/Dubai', day: '2-digit', month: 'short', year: 'numeric',
                             })}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -612,13 +655,27 @@ function LeadDetailModal({
     model: 'Model',
     emirates: 'Emirate',
     additional_info: 'Additional Info',
-    source: 'Source',
-    created_at: 'Submitted At',
+    source: 'Source Tag',
+    lead_source: 'Lead Source',
+    utm_source: 'UTM Source',
+    utm_medium: 'UTM Medium',
+    utm_campaign: 'UTM Campaign',
+    utm_term: 'UTM Term',
+    utm_content: 'UTM Content',
+    gclid: 'Google Ads Click ID',
+    fbclid: 'Facebook Click ID',
+    referrer: 'Referrer',
+    landing_page: 'Landing Page',
+    form_page: 'Form Page',
+    created_at: 'Submitted At (UAE)',
   };
 
-  const SKIP_FIELDS = new Set(['id', 'updated_at']);
+  const SKIP_FIELDS = new Set(['id', 'updated_at', 'lead_source']);
 
-  const fields = Object.entries(lead.raw).filter(([k]) => !SKIP_FIELDS.has(k));
+  const fields: [string, unknown][] = [
+    ['lead_source', LEAD_SOURCE_LABELS[lead.source]],
+    ...Object.entries(lead.raw).filter(([k]) => !SKIP_FIELDS.has(k)),
+  ];
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -653,10 +710,7 @@ function LeadDetailModal({
               const label = FIELD_LABELS[key] || key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
               const display =
                 key === 'created_at'
-                  ? new Date(value as string).toLocaleString('en-GB', {
-                      day: '2-digit', month: 'short', year: 'numeric',
-                      hour: '2-digit', minute: '2-digit',
-                    })
+                  ? formatUaeDateTime(String(value))
                   : key === 'source'
                     ? (value === 'qr' ? 'QR code' : String(value))
                     : String(value);
